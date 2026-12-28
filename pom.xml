@@ -284,11 +284,19 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <!-- Test module descriptors are not on the site-generation module
+                         path; exclude module-info.java so javadoc resolves cleanly.
+                         Projects wanting test-javadoc opt in via their own reporting
+                         reportSet. -->
+                    <sourceFileExcludes>
+                        <sourceFileExclude>**/module-info.java</sourceFileExclude>
+                    </sourceFileExcludes>
+                </configuration>
                 <reportSets>
                     <reportSet>
                         <reports>
                             <report>javadoc</report>
-                            <report>test-javadoc</report>
                         </reports>
                     </reportSet>
                 </reportSets>
