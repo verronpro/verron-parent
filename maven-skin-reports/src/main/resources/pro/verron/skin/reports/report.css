@@ -1,0 +1,72 @@
+/* Verron.pro report skin — shared styling injected into generated report pages
+ * (Javadoc, test Javadoc, JaCoCo, Pitest). Mirrors maven-skin tokens so reports
+ * sit next to the hand-written documentation.
+ */
+
+.verron-report-bar {
+    --vr-bg: rgb(253 246 227);
+    --vr-surface: rgb(238 232 213);
+    --vr-text: rgb(7 54 66);
+    --vr-muted: rgb(82 104 112);
+    --vr-border: rgb(147 161 161);
+    --vr-accent: rgb(0 90 0);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.5rem;
+    margin: 0;
+    padding: .65rem 1.25rem;
+    background: var(--vr-surface);
+    color: var(--vr-text);
+    border-bottom: 1px solid var(--vr-border);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: .875rem;
+    line-height: 1.4;
+    text-align: left;
+}
+
+.verron-report-bar a {
+    color: var(--vr-accent);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.verron-report-bar a:hover,
+.verron-report-bar a:focus-visible {
+    text-decoration: underline;
+}
+
+.verron-report-bar__brand {
+    font-weight: 700 !important;
+    letter-spacing: -.01em;
+}
+
+.verron-report-bar__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.verron-report-bar__meta {
+    margin-left: auto;
+    color: var(--vr-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-color-scheme: dark) {
+    .verron-report-bar {
+        --vr-bg: rgb(18 18 18);
+        --vr-surface: rgb(30 32 32);
+        --vr-text: rgb(232 226 210);
+        --vr-muted: rgb(160 170 170);
+        --vr-border: rgb(70 80 80);
+        --vr-accent: rgb(130 210 130);
+    }
+}
+
+@media print {
+    .verron-report-bar {
+        display: none;
+    }
+}

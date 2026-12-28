@@ -1,0 +1,139 @@
+package pro.verron.skin.reports;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Enhances one generated report HTML page with a canonical URL, the report
+ * stylesheet and a navigation bar back to the module documentation.
+ *
+ * <p>Pages that already carry a {@code <link rel="canonical">} (for example
+ * pages rendered through the Maven skin) and pages upgraded by a previous run
+ * are returned unchanged.</p>
+ */
+final class ReportEnhancer {
+
+    private static final Pattern CANONICAL_LINK = Pattern.compile(
+            "<link[^>]*\\brel\\s*=\\s*[\"']?canonical[\"']?",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern HEAD_END = Pattern.compile(
+            "</head\\s*>",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern BODY_START = Pattern.compile(
+            "(?is)<body\\b[^>]*>");
+    private static final String MARKER = "data-verron-reports=\"enhanced\"";
+
+    private final String siteUrl;
+    private final String projectName;
+    private final String version;
+    private final String buildDate;
+
+    /**
+     * @param siteUrl     site root URL, with or without trailing slash
+     * @param projectName project display name shown in the report bar
+     * @param version     project version shown in the report bar
+     * @param buildDate   human-readable build date or label
+     */
+    ReportEnhancer(String siteUrl, String projectName, String version, String buildDate) {
+        this.siteUrl = siteUrl.endsWith("/")
+                ? siteUrl.substring(0, siteUrl.length() - 1)
+                : siteUrl;
+        this.projectName = projectName;
+        this.version = version;
+        this.buildDate = buildDate;
+    }
+
+    /**
+     * @param html         the original generated report HTML
+     * @param relativePath path of the page relative to the staging root, with
+     *                     forward slashes, e.g. {@code asciidoc-core/apidocs/index.html}
+     * @return the enhanced HTML, or the original HTML when no change is needed
+     */
+    String enhance(String html, String relativePath) {
+        if (html.contains(MARKER)) {
+            return html;
+        }
+        if (CANONICAL_LINK.matcher(html).find()) {
+            return html;
+        }
+
+        String normalizedPath = relativePath.replace('\\', '/');
+        String[] segments = normalizedPath.split("/");
+        int depth = segments.length;
+        String prefixToSite = "../".repeat(depth);
+        String prefixToModule = depth > 1 ? "../".repeat(depth - 1) : "";
+        String moduleName = segments.length > 1 ? segments[0] : "";
+
+        String headInjection = "\n<link " + MARKER + " rel=\"canonical\" href=\""
+                + escapeAttribute(canonicalUrl(normalizedPath)) + "\"/>\n"
+                + "<link rel=\"stylesheet\" href=\"" + prefixToSite + "css/report.css\"/>\n";
+
+        String bodyInjection = reportBar(prefixToSite, prefixToModule, moduleName);
+
+        String enhanced = insertBeforeClosingHead(html, headInjection);
+        enhanced = insertAfterBodyStart(enhanced, bodyInjection);
+        return enhanced;
+    }
+
+    String canonicalUrl(String relativePath) {
+        String path = "/" + relativePath;
+        if (path.endsWith("/index.html")) {
+            path = path.substring(0, path.length() - "index.html".length());
+        }
+        return siteUrl + path;
+    }
+
+    private String reportBar(String prefixToSite, String prefixToModule, String moduleName) {
+        StringBuilder bar = new StringBuilder();
+        bar.append("\n<div class=\"verron-report-bar\" ").append(MARKER)
+                .append(" role=\"navigation\" aria-label=\"Documentation\">\n");
+        bar.append("  <a class=\"verron-report-bar__brand\" href=\"").append(prefixToSite)
+                .append("index.html\">").append(escapeText(projectName)).append("</a>\n");
+        bar.append("  <nav class=\"verron-report-bar__nav\">\n");
+        if (!moduleName.isEmpty()) {
+            bar.append("    <a href=\"").append(prefixToModule)
+                    .append("index.html\">").append(escapeText(moduleName)).append(" documentation</a>\n");
+        }
+        bar.append("    <a href=\"").append(prefixToModule)
+                .append("project-reports.html\">All reports</a>\n");
+        bar.append("  </nav>\n");
+        bar.append("  <span class=\"verron-report-bar__meta\">")
+                .append(escapeText(version));
+        if (buildDate != null && !buildDate.isBlank()) {
+            bar.append(" &middot; ").append(escapeText(buildDate));
+        }
+        bar.append("</span>\n</div>\n");
+        return bar.toString();
+    }
+
+    private static String insertBeforeClosingHead(String html, String injection) {
+        Matcher matcher = HEAD_END.matcher(html);
+        if (!matcher.find()) {
+            return html;
+        }
+        int position = matcher.start();
+        return html.substring(0, position) + injection + html.substring(position);
+    }
+
+    private static String insertAfterBodyStart(String html, String injection) {
+        Matcher matcher = BODY_START.matcher(html);
+        if (!matcher.find()) {
+            return html;
+        }
+        int position = matcher.end();
+        return html.substring(0, position) + injection + html.substring(position);
+    }
+
+    private static String escapeAttribute(String value) {
+        return value.replace("&", "&amp;")
+                .replace("\"", "&quot;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+
+    private static String escapeText(String value) {
+        return value == null ? "" : value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+}

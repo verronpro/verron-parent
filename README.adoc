@@ -1,0 +1,47 @@
+= Verron.pro Build Parent
+
+Shared Maven build configuration and documentation report tooling for the verron.pro projects
+(`asciidoc`, `imageio`, `maven-skin`, `office-stamper`).
+
+== Modules
+
+`maven-skin-reports`:: Maven plugin that runs after `site:stage`. It enhances generated report pages
+(Javadoc, test Javadoc, JaCoCo, Pitest) with a canonical URL, the shared report stylesheet and a
+navigation bar back to the module documentation. Pages already carrying a canonical link (for
+example pages rendered through the Maven skin) are left untouched.
+
+== Using the parent
+
+[source,xml]
+----
+<parent>
+    <groupId>pro.verron</groupId>
+    <artifactId>verron-parent</artifactId>
+    <version>1.0.0</version>
+</parent>
+----
+
+The parent manages the versions and common configurations of the compiler, surefire, jar, source,
+javadoc, site, JaCoCo, sitemap, central-publishing, Pitest and `maven-skin-reports` plugins. It also
+declares the default site reporting policy (project info, surefire, Javadoc and test Javadoc, JaCoCo)
+and the `gpg` and `mut` profiles. The `mut` profile runs Pitest on `verify` and writes the HTML
+report to `target/site/pitest` so the site build picks it up.
+
+Projects that declare the parent can drop the duplicated plugin versions and reporting blocks.
+
+== Enhancing a staged site
+
+[source,bash]
+----
+mvn verify site site:stage
+mvn pro.verron:maven-skin-reports:1.0.0:enhance \
+    -DskinReports.siteUrl=https://asciidoc.verron.pro
+----
+
+Options:
+
+- `skinReports.stagingDirectory` (default `target/staging`) — staged site directory.
+- `skinReports.siteUrl` (default `${project.url}`) — absolute site URL for canonical links.
+- `skinReports.buildDate` — label shown in the report bar; defaults to the current date.
+- `skinReports.reportDirectories` (default `apidocs,testapidocs,jacoco,pitest`) — report directory
+  names searched under the staging directory.
