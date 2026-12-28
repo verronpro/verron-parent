@@ -1,5 +1,6 @@
 package pro.verron.skin.reports;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,6 +26,8 @@ final class ReportEnhancer {
     private static final Pattern BODY_START = Pattern.compile(
             "(?is)<body\\b[^>]*>");
     private static final String MARKER = "data-verron-reports=\"enhanced\"";
+    private static final String HUB_MARKER = "data-verron-reports=\"hub\"";
+    private static final Pattern ARTICLE_END = Pattern.compile("(?is)</article\\s*>");
     private static final List<String> SIBLING_ORDER = List.of(
             "apidocs", "testapidocs", "jacoco", "pitest", "surefire.html");
     private static final Map<String, String> SIBLING_LABELS = Map.of(
@@ -94,6 +97,57 @@ final class ReportEnhancer {
         String enhanced = insertBeforeClosingHead(html, headInjection);
         enhanced = insertAfterBodyStart(enhanced, bodyInjection);
         return enhanced;
+    }
+
+    /**
+     * Adds a "Module Reports" section to the root {@code project-reports.html}
+     * hub so every module's generated reports are reachable from one page.
+     * Only report kinds actually present in staging are linked.
+     *
+     * @param html             the root project-reports page
+     * @param siblingsByModule report kinds grouped by module name
+     * @return the updated HTML, or the original when no change is needed
+     */
+    String enhanceReportHub(String html, Map<String, Set<String>> siblingsByModule) {
+        if (html.contains(HUB_MARKER)) {
+            return html;
+        }
+        List<Map.Entry<String, Set<String>>> modules = siblingsByModule.entrySet().stream()
+                .filter(entry -> !entry.getKey().isEmpty() && !entry.getValue().isEmpty())
+                .sorted(Map.Entry.comparingByKey())
+                .toList();
+        if (modules.isEmpty()) {
+            return html;
+        }
+
+        StringBuilder section = new StringBuilder("\n<section ").append(HUB_MARKER).append(">\n")
+                .append("<h2>Module Reports</h2>\n")
+                .append("<table class=\"bodyTable\">\n")
+                .append("<tr class=\"a\"><th>Module</th><th>Available reports</th></tr>\n");
+        int row = 0;
+        for (Map.Entry<String, Set<String>> entry : modules) {
+            String module = escapeAttribute(entry.getKey());
+            section.append("<tr class=\"").append(row++ % 2 == 0 ? "b" : "a").append("\">\n")
+                    .append("<td><a href=\"").append(module).append("/index.html\">")
+                    .append(escapeText(entry.getKey())).append("</a></td>\n<td>");
+            List<String> links = new ArrayList<>();
+            for (String kind : SIBLING_ORDER) {
+                if (entry.getValue().contains(kind)) {
+                    String target = kind.endsWith(".html") ? kind : kind + "/index.html";
+                    links.add("<a href=\"" + module + "/" + target + "\">"
+                            + SIBLING_LABELS.get(kind) + "</a>");
+                }
+            }
+            links.add("<a href=\"" + module + "/project-reports.html\">All module reports</a>");
+            section.append(String.join(" &middot; ", links)).append("</td>\n</tr>\n");
+        }
+        section.append("</table>\n</section>\n");
+
+        Matcher matcher = ARTICLE_END.matcher(html);
+        if (!matcher.find()) {
+            return html;
+        }
+        return html.substring(0, matcher.start()) + section + html.substring(matcher.start());
     }
 
     String canonicalUrl(String relativePath) {

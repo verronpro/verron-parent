@@ -27,7 +27,7 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
 
-        <maven-skin-reports.version>1.0.1</maven-skin-reports.version>
+        <maven-skin-reports.version>1.0.4</maven-skin-reports.version>
     </properties>
 
     <organization>
@@ -52,7 +52,7 @@
     <licenses>
         <license>
             <name>MIT License</name>
-            <url>LICENSE</url>
+            <url>https://github.com/verronpro/verron-parent/blob/main/LICENSE</url>
         </license>
     </licenses>
 

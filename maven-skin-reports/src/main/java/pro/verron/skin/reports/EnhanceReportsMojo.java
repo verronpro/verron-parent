@@ -122,6 +122,15 @@ public class EnhanceReportsMojo extends AbstractMojo {
             if (enhanced > 0) {
                 copyReportStylesheet(staging);
             }
+            Path hub = staging.resolve("project-reports.html");
+            if (Files.isRegularFile(hub)) {
+                String html = Files.readString(hub, StandardCharsets.UTF_8);
+                String updated = enhancer.enhanceReportHub(html, siblingsByModule);
+                if (!updated.equals(html)) {
+                    Files.writeString(hub, updated, StandardCharsets.UTF_8);
+                    getLog().info("Enhanced report hub at " + staging.relativize(hub));
+                }
+            }
         } catch (IOException e) {
             throw new MojoExecutionException("Failed to enhance report pages in " + staging, e);
         }

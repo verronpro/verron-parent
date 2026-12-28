@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,39 @@ class ReportEnhancerTest {
         assertTrue(result.contains("href=\"../../../../jacoco/index.html\">JaCoCo</a>"));
         assertTrue(result.contains("href=\"../../../../surefire.html\">Surefire</a>"));
         assertFalse(result.contains(">Pitest</a>"));
+    }
+
+    @Test
+    void addsModuleReportLinksToRootHub() {
+        String hub = """
+                <article class="home-main post-content">
+                <section><h1>Generated Reports</h1></section>
+                </article>
+                """;
+
+        String result = enhancer.enhanceReportHub(hub, Map.of(
+                "", Set.of("surefire.html"),
+                "asciidoc-core", Set.of("apidocs", "jacoco", "surefire.html"),
+                "asciidoc-docx", Set.of("apidocs")));
+
+        assertTrue(result.contains("<section data-verron-reports=\"hub\">"));
+        assertTrue(result.contains("href=\"asciidoc-core/index.html\">asciidoc-core</a>"));
+        assertTrue(result.contains("href=\"asciidoc-core/apidocs/index.html\">Javadoc</a>"));
+        assertTrue(result.contains("href=\"asciidoc-core/jacoco/index.html\">JaCoCo</a>"));
+        assertTrue(result.contains("href=\"asciidoc-core/project-reports.html\">All module reports</a>"));
+        assertTrue(result.contains("href=\"asciidoc-docx/apidocs/index.html\">Javadoc</a>"));
+        assertFalse(result.contains("Pitest"));
+        assertEquals(result, enhancer.enhanceReportHub(result, Map.of(
+                "", Set.of("surefire.html"),
+                "asciidoc-core", Set.of("apidocs", "jacoco", "surefire.html"),
+                "asciidoc-docx", Set.of("apidocs"))));
+    }
+
+    @Test
+    void leavesHubUntouchedWhenNoModuleReportsExist() {
+        String hub = "<article class=\"home-main post-content\"><h1>Generated Reports</h1></article>";
+
+        assertEquals(hub, enhancer.enhanceReportHub(hub, Map.of("", Set.of("surefire.html"))));
     }
 
     @Test
