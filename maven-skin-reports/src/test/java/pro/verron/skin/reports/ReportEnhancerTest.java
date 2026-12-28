@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 
 class ReportEnhancerTest {
@@ -61,6 +63,17 @@ class ReportEnhancerTest {
         String enhanced = enhancer.enhance(PAGE, "asciidoc-core/apidocs/index.html");
 
         assertEquals(enhanced, enhancer.enhance(enhanced, "asciidoc-core/apidocs/index.html"));
+    }
+
+    @Test
+    void linksToSiblingReportsWhenPresent() {
+        String result = enhancer.enhance(PAGE, "asciidoc-core/apidocs/pro/verron/Foo.html",
+                Set.of("apidocs", "jacoco", "surefire.html"));
+
+        assertTrue(result.contains("href=\"../../../../apidocs/index.html\">Javadoc</a>"));
+        assertTrue(result.contains("href=\"../../../../jacoco/index.html\">JaCoCo</a>"));
+        assertTrue(result.contains("href=\"../../../../surefire.html\">Surefire</a>"));
+        assertFalse(result.contains(">Pitest</a>"));
     }
 
     @Test

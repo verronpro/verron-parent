@@ -1,5 +1,8 @@
 package pro.verron.skin.reports;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +25,14 @@ final class ReportEnhancer {
     private static final Pattern BODY_START = Pattern.compile(
             "(?is)<body\\b[^>]*>");
     private static final String MARKER = "data-verron-reports=\"enhanced\"";
+    private static final List<String> SIBLING_ORDER = List.of(
+            "apidocs", "testapidocs", "jacoco", "pitest", "surefire.html");
+    private static final Map<String, String> SIBLING_LABELS = Map.of(
+            "apidocs", "Javadoc",
+            "testapidocs", "Test Javadoc",
+            "jacoco", "JaCoCo",
+            "pitest", "Pitest",
+            "surefire.html", "Surefire");
 
     private final String siteUrl;
     private final String projectName;
@@ -50,6 +61,16 @@ final class ReportEnhancer {
      * @return the enhanced HTML, or the original HTML when no change is needed
      */
     String enhance(String html, String relativePath) {
+        return enhance(html, relativePath, Set.of());
+    }
+
+    /**
+     * @param html         the original generated report HTML
+     * @param relativePath path of the page relative to the staging root
+     * @param siblings     report kinds already present in the same module
+     * @return the enhanced HTML, or the original HTML when no change is needed
+     */
+    String enhance(String html, String relativePath, Set<String> siblings) {
         if (html.contains(MARKER)) {
             return html;
         }
@@ -68,7 +89,7 @@ final class ReportEnhancer {
                 + escapeAttribute(canonicalUrl(normalizedPath)) + "\"/>\n"
                 + "<link rel=\"stylesheet\" href=\"" + prefixToSite + "css/report.css\"/>\n";
 
-        String bodyInjection = reportBar(prefixToSite, prefixToModule, moduleName);
+        String bodyInjection = reportBar(prefixToSite, prefixToModule, moduleName, siblings);
 
         String enhanced = insertBeforeClosingHead(html, headInjection);
         enhanced = insertAfterBodyStart(enhanced, bodyInjection);
@@ -83,7 +104,8 @@ final class ReportEnhancer {
         return siteUrl + path;
     }
 
-    private String reportBar(String prefixToSite, String prefixToModule, String moduleName) {
+    private String reportBar(String prefixToSite, String prefixToModule, String moduleName,
+                             Set<String> siblings) {
         StringBuilder bar = new StringBuilder();
         bar.append("\n<div class=\"verron-report-bar\" ").append(MARKER)
                 .append(" role=\"navigation\" aria-label=\"Documentation\">\n");
@@ -93,6 +115,15 @@ final class ReportEnhancer {
         if (!moduleName.isEmpty()) {
             bar.append("    <a href=\"").append(prefixToModule)
                     .append("index.html\">").append(escapeText(moduleName)).append(" documentation</a>\n");
+        }
+        for (String kind : SIBLING_ORDER) {
+            if (siblings.contains(kind)) {
+                String href = kind.endsWith(".html")
+                        ? kind
+                        : kind + "/index.html";
+                bar.append("    <a href=\"").append(prefixToModule).append(href)
+                        .append("\">").append(SIBLING_LABELS.get(kind)).append("</a>\n");
+            }
         }
         bar.append("    <a href=\"").append(prefixToModule)
                 .append("project-reports.html\">All reports</a>\n");

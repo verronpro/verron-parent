@@ -7,7 +7,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.apache.maven.plugin.AbstractMojo;
@@ -91,6 +95,7 @@ public class EnhanceReportsMojo extends AbstractMojo {
         int enhanced = 0;
         int skipped = 0;
         try {
+            Map<String, Set<String>> siblingsByModule = siblingsByModule(staging);
             for (Path reportDirectory : reportDirectories(staging)) {
                 List<Path> pages;
                 try (Stream<Path> walk = Files.walk(reportDirectory)) {
@@ -101,7 +106,11 @@ public class EnhanceReportsMojo extends AbstractMojo {
                 for (Path page : pages) {
                     String html = Files.readString(page, StandardCharsets.UTF_8);
                     String relativePath = staging.relativize(page).toString().replace('\\', '/');
-                    String updated = enhancer.enhance(html, relativePath);
+                    String module = relativePath.contains("/")
+                            ? relativePath.substring(0, relativePath.indexOf('/'))
+                            : "";
+                    String updated = enhancer.enhance(html, relativePath,
+                            siblingsByModule.getOrDefault(module, Set.of()));
                     if (updated.equals(html)) {
                         skipped++;
                     } else {
@@ -125,6 +134,29 @@ public class EnhanceReportsMojo extends AbstractMojo {
                     .filter(path -> reportDirectories.contains(path.getFileName().toString()))
                     .toList();
         }
+    }
+
+    private Map<String, Set<String>> siblingsByModule(Path staging) throws IOException {
+        Map<String, Set<String>> byModule = new HashMap<>();
+        try (Stream<Path> walk = Files.walk(staging, 2)) {
+            for (Path path : walk.toList()) {
+                Path relative = staging.relativize(path);
+                if (relative.getNameCount() > 2) {
+                    continue;
+                }
+                String name = path.getFileName().toString();
+                boolean isReportDir = Files.isDirectory(path) && reportDirectories.contains(name);
+                boolean isSurefire = Files.isRegularFile(path) && "surefire.html".equals(name);
+                if (!isReportDir && !isSurefire) {
+                    continue;
+                }
+                String module = relative.getNameCount() == 2
+                        ? relative.getName(0).toString()
+                        : "";
+                byModule.computeIfAbsent(module, key -> new HashSet<>()).add(name);
+            }
+        }
+        return byModule;
     }
 
     private void copyReportStylesheet(Path staging) throws IOException {
